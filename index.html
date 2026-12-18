@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Sync Suno — Listen Together</title>
-<meta name="description" content="Listen to the same song with your friends at the exact same moment, no matter how far apart you are.">
+<title>Sync Suno — Music, together</title>
+<meta name="description" content="Stream music for free and listen together with friends, perfectly in sync.">
 <meta name="theme-color" content="#0e0b14">
-<meta property="og:title" content="Sync Suno — Listen Together">
-<meta property="og:description" content="One song, one moment. Create a room, share the link, listen in sync.">
+<meta property="og:title" content="Sync Suno — Music, together">
+<meta property="og:description" content="Stream music, build playlists, and listen in sync with friends.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon.svg">
@@ -20,172 +20,173 @@
 <script type="module" src="/js/app.js"></script>
 </head>
 <body>
+<div class="app">
 
-<header class="topbar">
-  <a class="brand" href="/" id="brandLink">
-    <div class="brand-mark">🎧</div>
-    <div>
-      <div class="brand-text">Sync Suno</div>
-      <div class="brand-sub">listen together, any distance</div>
+  <!-- ═════ Sidebar (desktop) ═════ -->
+  <aside class="sidebar">
+    <a class="brand" href="#home">
+      <div class="brand-mark">🎧</div>
+      <div>
+        <div class="brand-text">Sync Suno</div>
+        <div class="brand-sub">music, together</div>
+      </div>
+    </a>
+    <nav class="side-nav">
+      <a href="#home" data-nav="home"><span>🏠</span>Home</a>
+      <a href="#search" data-nav="search"><span>🔍</span>Search</a>
+      <a href="#library" data-nav="library"><span>📚</span>Your Library</a>
+      <a href="#together" data-nav="together"><span>👥</span>Listen Together</a>
+    </nav>
+    <div class="side-section">
+      <div class="side-head">Playlists <button class="icon-btn" data-new-playlist title="New playlist">＋</button></div>
+      <a href="#list/liked" class="side-pl"><span class="pl-dot liked">♥</span>Liked Songs</a>
+      <div id="sidePlaylists"></div>
     </div>
-  </a>
-  <div class="topbar-right">
-    <div class="net-badge hidden" id="netBadge">Offline — reconnecting…</div>
-    <div class="room-badge hidden" id="roomBadge"><span class="dot-live"></span><span id="roomBadgeText"></span></div>
-  </div>
-</header>
+  </aside>
 
-<!-- ═════════════ LANDING ═════════════ -->
-<main class="screen" id="landing">
-  <div class="hero-eyebrow">Wherever you are, listen together</div>
-  <h1 class="hero-title">One song,<br><em>one moment</em>.</h1>
-  <p class="hero-desc">Create a room, share the link, and every play, pause and skip happens on everyone's phone at the same second.</p>
+  <!-- ═════ Top bar (mobile) ═════ -->
+  <header class="topbar">
+    <a class="brand" href="#home">
+      <div class="brand-mark">🎧</div>
+      <div class="brand-text">Sync Suno</div>
+    </a>
+    <div class="topbar-right">
+      <div class="net-badge hidden" id="netBadge">Offline…</div>
+      <a class="room-badge hidden" id="roomBadge" href="#together"><span class="dot-live"></span><span id="roomBadgeText"></span></a>
+    </div>
+  </header>
 
-  <section class="card">
-    <label class="card-label" for="nameInput">Your name</label>
-    <input type="text" id="nameInput" placeholder="e.g. Lokesh" maxlength="24" autocomplete="nickname">
-  </section>
+  <!-- ═════ Main views ═════ -->
+  <main class="main" id="main">
 
-  <section class="card">
-    <div class="card-label">Start a new room</div>
-    <button class="btn btn-primary" id="createRoomBtn">✦ Create Room</button>
-  </section>
+    <!-- HOME -->
+    <section class="view" id="view-home">
+      <h1 class="greeting" id="greeting">Good evening</h1>
+      <div class="quick-grid" id="quickGrid"></div>
 
-  <div class="divider-row">or</div>
-
-  <section class="card">
-    <label class="card-label" for="joinCodeInput">Join a friend's room</label>
-    <input type="text" id="joinCodeInput" placeholder="SUNO-1234 or paste link" maxlength="200" autocapitalize="characters" autocorrect="off" spellcheck="false">
-    <button class="btn btn-secondary mt" id="joinRoomBtn">Join Room →</button>
-  </section>
-
-  <section class="card hidden" id="recentCard">
-    <div class="card-label">Recent rooms</div>
-    <div id="recentList"></div>
-  </section>
-
-  <section class="how">
-    <div class="how-step"><span>1</span>Create a room</div>
-    <div class="how-step"><span>2</span>Share the link</div>
-    <div class="how-step"><span>3</span>Listen together</div>
-  </section>
-
-  <footer class="footer-credit">Made by Lokesh Patel · Lopa Studios</footer>
-</main>
-
-<!-- ═════════════ ROOM ═════════════ -->
-<main class="screen hidden" id="room">
-  <div class="room-grid">
-
-    <!-- Left: player -->
-    <section class="player-col">
-      <div class="share-strip">
-        <div class="share-info">
-          <div class="muted-sm">Room code</div>
-          <div class="share-code" id="currentRoomCode">—</div>
+      <div class="room-cta" id="roomCta">
+        <div>
+          <strong>Listen with friends</strong>
+          <span>Start a room — everyone hears the same song at the same second.</span>
         </div>
-        <div class="share-actions">
-          <button class="chip-btn" id="shareBtn" title="Share invite link">Invite</button>
-          <button class="chip-btn ghost" id="leaveBtn" title="Leave room">Leave</button>
-        </div>
+        <a class="btn btn-primary small" href="#together">Start</a>
       </div>
 
-      <div class="stage">
-        <div class="art-wrap" id="artWrap">
-          <div class="art-placeholder" id="artPlaceholder">🎵</div>
-          <img id="artImg" alt="" class="hidden">
-          <div class="reaction-layer" id="reactionLayer"></div>
-        </div>
+      <div class="shelf" id="shelfRecent">
+        <div class="shelf-head"><h2>Jump back in</h2><a href="#list/history">Show all</a></div>
+        <div class="row-scroll" id="recentRow"></div>
+      </div>
 
-        <div class="track-title" id="trackTitle">Add a song to get started</div>
-        <div class="track-sub" id="trackSub">Search above, or paste a YouTube link</div>
+      <div class="shelf">
+        <div class="shelf-head"><h2>Trending music</h2><a href="#list/trending">Show all</a></div>
+        <div class="row-scroll" id="trendingRow"><div class="skeleton-row"></div></div>
+      </div>
 
-        <div class="progress-wrap">
-          <div class="progress-bar" id="progressBar" role="slider" aria-label="Seek" tabindex="0">
-            <div class="progress-fill" id="progressFill"></div>
-            <div class="progress-knob" id="progressKnob"></div>
-          </div>
-          <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
-        </div>
+      <div class="shelf">
+        <div class="shelf-head"><h2>Moods &amp; genres</h2><a href="#search">Browse</a></div>
+        <div class="row-scroll" id="genreRow"></div>
+      </div>
 
-        <div class="controls-row">
-          <button class="ctrl-btn toggle" id="shuffleBtn" title="Shuffle" aria-label="Shuffle">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
-          </button>
-          <button class="ctrl-btn" id="prevBtn" title="Previous (P)" aria-label="Previous">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
-          </button>
-          <button class="ctrl-btn ctrl-play" id="playBtn" title="Play / Pause (Space)" aria-label="Play">
-            <svg id="playIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          </button>
-          <button class="ctrl-btn" id="nextBtn" title="Next (N)" aria-label="Next">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-2 6-8.5 6V6z"/></svg>
-          </button>
-          <button class="ctrl-btn toggle" id="repeatBtn" title="Repeat" aria-label="Repeat">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
-            <span class="repeat-one hidden" id="repeatOne">1</span>
-          </button>
-        </div>
+      <div class="shelf hidden" id="shelfPlaylists">
+        <div class="shelf-head"><h2>Your playlists</h2><a href="#library">Library</a></div>
+        <div class="row-scroll" id="playlistRow"></div>
+      </div>
 
-        <div class="volume-row">
-          <button class="ctrl-btn small" id="muteBtn" aria-label="Mute">🔊</button>
-          <input type="range" id="volume" min="0" max="100" value="100" aria-label="Volume">
-        </div>
+      <footer class="footer-credit">Made by Lokesh Patel · Lopa Studios</footer>
+    </section>
 
-        <div class="sync-status" id="syncStatus">
-          <span class="dot-live"></span><span id="syncText">Waiting for a song…</span>
-          <button class="link-btn" id="resyncBtn">Resync</button>
-        </div>
-
-        <div class="lock-note hidden" id="lockNote">🔒 DJ mode — only the host controls playback</div>
-
-        <div class="reactions-bar" id="reactionsBar">
-          <button data-emoji="❤️">❤️</button>
-          <button data-emoji="🔥">🔥</button>
-          <button data-emoji="😂">😂</button>
-          <button data-emoji="😭">😭</button>
-          <button data-emoji="💃">💃</button>
-          <button data-emoji="👏">👏</button>
-        </div>
+    <!-- SEARCH -->
+    <section class="view hidden" id="view-search">
+      <h1 class="view-title">Search</h1>
+      <form class="search-box" id="searchForm" autocomplete="off">
+        <span class="search-ico">🔍</span>
+        <input type="text" id="searchInput" placeholder="Songs, artists, or paste a YouTube link" enterkeyhint="search">
+        <button type="button" class="icon-btn hidden" id="searchClear" aria-label="Clear">✕</button>
+      </form>
+      <div id="searchResults"></div>
+      <div id="browseAll">
+        <h2 class="section-title">Browse all</h2>
+        <div class="genre-grid" id="genreGrid"></div>
       </div>
     </section>
 
-    <!-- Right: search + tabs -->
-    <section class="side-col">
-      <div class="add-song-bar">
-        <form class="add-song-row" id="searchForm" autocomplete="off">
-          <input type="text" id="searchInput" placeholder="Search a song or paste YouTube link" enterkeyhint="search">
-          <button type="submit" id="searchBtn" aria-label="Search">🔍</button>
-        </form>
-        <div class="search-results" id="searchResults"></div>
+    <!-- LIBRARY -->
+    <section class="view hidden" id="view-library">
+      <div class="view-head">
+        <h1 class="view-title">Your Library</h1>
+        <button class="chip-btn" data-new-playlist>＋ New playlist</button>
       </div>
+      <div id="libraryList"></div>
+    </section>
 
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="queue" role="tab">Queue <span class="count" id="queueCount">0</span></button>
-        <button class="tab" data-tab="chat" role="tab">Chat <span class="badge hidden" id="chatBadge">0</span></button>
-        <button class="tab" data-tab="people" role="tab">People <span class="count" id="peopleCount">1</span></button>
-      </div>
-
-      <div class="tab-panel" id="panel-queue">
-        <div class="queue-toolbar">
-          <span class="muted-sm" id="queueSummary">Empty</span>
-          <button class="link-btn" id="clearQueueBtn">Clear</button>
+    <!-- COLLECTION (liked / playlist / genre / trending / history) -->
+    <section class="view hidden" id="view-list">
+      <div class="list-hero" id="listHero">
+        <div class="list-art" id="listArt"></div>
+        <div class="list-info">
+          <div class="list-kind" id="listKind">Playlist</div>
+          <h1 class="list-title" id="listTitle">—</h1>
+          <div class="list-sub" id="listSub"></div>
         </div>
-        <div id="queueList"></div>
-        <div class="empty-state" id="queueEmpty">No songs yet. Search above to add one 🎶</div>
+      </div>
+      <div class="list-actions">
+        <button class="play-fab" id="listPlay" aria-label="Play">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn toggle" id="listShuffle" title="Shuffle play" aria-label="Shuffle play">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        </button>
+        <button class="chip-btn ghost" id="listQueueAll">Add all to queue</button>
+        <span class="flex1"></span>
+        <button class="icon-btn hidden" id="listMenu" aria-label="Playlist options">⋯</button>
+      </div>
+      <div id="listTracks"></div>
+    </section>
+
+    <!-- LISTEN TOGETHER -->
+    <section class="view hidden" id="view-together">
+      <div id="togetherOut">
+        <div class="hero-eyebrow">Wherever you are, listen together</div>
+        <h1 class="hero-title">One song,<br><em>one moment</em>.</h1>
+        <p class="hero-desc">Create a room, share the link, and every play, pause and skip happens on everyone's phone at the same second.</p>
+
+        <section class="card">
+          <label class="card-label" for="nameInput">Your name</label>
+          <input type="text" id="nameInput" placeholder="e.g. Lokesh" maxlength="24" autocomplete="nickname">
+        </section>
+
+        <section class="card">
+          <div class="card-label">Start a new room</div>
+          <label class="check-row hidden" id="carryRow"><input type="checkbox" id="carryQueue" checked> Bring my current queue into the room</label>
+          <button class="btn btn-primary" id="createRoomBtn">✦ Create Room</button>
+        </section>
+
+        <div class="divider-row">or</div>
+
+        <section class="card">
+          <label class="card-label" for="joinCodeInput">Join a friend's room</label>
+          <input type="text" id="joinCodeInput" placeholder="SUNO-1234 or paste link" maxlength="200" autocapitalize="characters" autocorrect="off" spellcheck="false">
+          <button class="btn btn-secondary mt" id="joinRoomBtn">Join Room →</button>
+        </section>
+
+        <section class="card hidden" id="recentCard">
+          <div class="card-label">Recent rooms</div>
+          <div id="recentList"></div>
+        </section>
       </div>
 
-      <div class="tab-panel hidden" id="panel-chat">
-        <div class="chat-list" id="chatList">
-          <div class="empty-state" id="chatEmpty">Say hi 👋</div>
+      <div id="togetherIn" class="hidden">
+        <div class="share-strip">
+          <div class="share-info">
+            <div class="muted-sm">You're in room</div>
+            <div class="share-code" id="currentRoomCode">—</div>
+          </div>
+          <div class="share-actions">
+            <button class="chip-btn" id="shareBtn">Invite</button>
+            <button class="chip-btn ghost" id="leaveBtn">Leave</button>
+          </div>
         </div>
-        <form class="chat-form" id="chatForm" autocomplete="off">
-          <input type="text" id="chatInput" placeholder="Message…" maxlength="500" enterkeyhint="send">
-          <button type="submit">Send</button>
-        </form>
-      </div>
-
-      <div class="tab-panel hidden" id="panel-people">
+        <h2 class="section-title">Listening now <span class="count" id="peopleCount">1</span></h2>
         <div id="peopleList"></div>
         <div class="host-box hidden" id="hostBox">
           <label class="switch-row">
@@ -196,14 +197,155 @@
             <input type="checkbox" id="lockToggle">
           </label>
         </div>
+        <a class="btn btn-secondary mt" href="#now">Open player &amp; chat →</a>
       </div>
     </section>
+
+    <!-- NOW PLAYING -->
+    <section class="view hidden" id="view-now">
+      <div class="now-grid">
+        <div class="now-player">
+          <div class="now-top">
+            <button class="icon-btn" id="nowClose" aria-label="Close player">⌄</button>
+            <div class="now-context" id="nowContext">Now playing</div>
+            <button class="icon-btn" id="nowMenu" aria-label="Song options">⋯</button>
+          </div>
+          <div class="stage">
+            <div class="art-wrap" id="artWrap">
+              <div class="art-placeholder" id="artPlaceholder">🎵</div>
+              <img id="artImg" alt="" class="hidden">
+              <div class="reaction-layer" id="reactionLayer"></div>
+            </div>
+
+            <div class="title-row">
+              <div class="title-text">
+                <div class="track-title" id="trackTitle">Nothing playing</div>
+                <div class="track-sub" id="trackSub">Pick a song from Home or Search</div>
+              </div>
+              <button class="like-btn" id="likeBtn" aria-label="Like">♡</button>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-bar" id="progressBar" role="slider" aria-label="Seek" tabindex="0">
+                <div class="progress-fill" id="progressFill"></div>
+                <div class="progress-knob" id="progressKnob"></div>
+              </div>
+              <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+            </div>
+
+            <div class="controls-row">
+              <button class="ctrl-btn toggle" id="shuffleBtn" title="Shuffle" aria-label="Shuffle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+              </button>
+              <button class="ctrl-btn" id="prevBtn" title="Previous (P)" aria-label="Previous">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+              </button>
+              <button class="ctrl-btn ctrl-play" id="playBtn" title="Play / Pause (Space)" aria-label="Play">
+                <svg class="play-svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <button class="ctrl-btn" id="nextBtn" title="Next (N)" aria-label="Next">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-2 6-8.5 6V6z"/></svg>
+              </button>
+              <button class="ctrl-btn toggle" id="repeatBtn" title="Repeat" aria-label="Repeat">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                <span class="repeat-one hidden" id="repeatOne">1</span>
+              </button>
+            </div>
+
+            <div class="volume-row">
+              <button class="ctrl-btn small" id="muteBtn" aria-label="Mute">🔊</button>
+              <input type="range" id="volume" min="0" max="100" value="100" aria-label="Volume">
+              <button class="ctrl-btn small" id="sleepBtn" title="Sleep timer" aria-label="Sleep timer">🌙<span class="sleep-left" id="sleepLeft"></span></button>
+            </div>
+
+            <div class="sync-status hidden" id="syncStatus">
+              <span class="dot-live"></span><span id="syncText">Waiting…</span>
+              <button class="link-btn" id="resyncBtn">Resync</button>
+            </div>
+            <div class="lock-note hidden" id="lockNote">🔒 DJ mode — only the host controls playback</div>
+
+            <div class="reactions-bar hidden" id="reactionsBar">
+              <button data-emoji="❤️">❤️</button>
+              <button data-emoji="🔥">🔥</button>
+              <button data-emoji="😂">😂</button>
+              <button data-emoji="😭">😭</button>
+              <button data-emoji="💃">💃</button>
+              <button data-emoji="👏">👏</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="now-side">
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="queue" role="tab">Queue <span class="count" id="queueCount">0</span></button>
+            <button class="tab hidden" data-tab="chat" role="tab" id="chatTab">Chat <span class="badge hidden" id="chatBadge">0</span></button>
+          </div>
+
+          <div class="tab-panel" id="panel-queue">
+            <div class="queue-toolbar">
+              <span class="muted-sm" id="queueSummary">Empty</span>
+              <span>
+                <button class="link-btn" id="saveQueueBtn">Save as playlist</button>
+                <button class="link-btn" id="clearQueueBtn">Clear upcoming</button>
+              </span>
+            </div>
+            <div id="queueList"></div>
+            <div class="empty-state" id="queueEmpty">Queue is empty. Find something on <a href="#home">Home</a> or <a href="#search">Search</a> 🎶</div>
+          </div>
+
+          <div class="tab-panel hidden" id="panel-chat">
+            <div class="chat-list" id="chatList"></div>
+            <form class="chat-form" id="chatForm" autocomplete="off">
+              <input type="text" id="chatInput" placeholder="Message…" maxlength="500" enterkeyhint="send">
+              <button type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═════ Mini player ═════ -->
+  <div class="mini-player hidden" id="miniPlayer">
+    <div class="mini-progress"><div id="miniFill"></div></div>
+    <button class="mini-open" id="miniOpen" aria-label="Open player">
+      <img id="miniThumb" alt="">
+      <div class="mini-text">
+        <div class="mini-title" id="miniTitle">—</div>
+        <div class="mini-sub" id="miniSub"></div>
+      </div>
+    </button>
+    <button class="like-btn small" id="miniLike" aria-label="Like">♡</button>
+    <button class="ctrl-btn" id="miniPrev" aria-label="Previous">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+    </button>
+    <button class="ctrl-btn mini-play" id="miniPlay" aria-label="Play">
+      <svg class="play-svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="ctrl-btn" id="miniNext" aria-label="Next">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-2 6-8.5 6V6z"/></svg>
+    </button>
   </div>
 
-  <footer class="footer-credit">Shortcuts: Space play/pause · ← → seek 10s · N next · P previous<br>Made by Lokesh Patel · Lopa Studios</footer>
-</main>
+  <!-- ═════ Bottom nav (mobile) ═════ -->
+  <nav class="bottom-nav">
+    <a href="#home" data-nav="home"><span>🏠</span>Home</a>
+    <a href="#search" data-nav="search"><span>🔍</span>Search</a>
+    <a href="#library" data-nav="library"><span>📚</span>Library</a>
+    <a href="#together" data-nav="together"><span>👥</span>Together</a>
+  </nav>
+</div>
 
-<!-- Autoplay unlock overlay (browsers bina tap ke audio nahi chalne dete) -->
+<!-- Action sheet (song options) -->
+<div class="sheet-backdrop hidden" id="sheet">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head" id="sheetHead"></div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <button class="sheet-cancel" id="sheetCancel">Close</button>
+  </div>
+</div>
+
+<!-- Autoplay unlock overlay -->
 <div class="overlay hidden" id="tapOverlay">
   <div class="overlay-card">
     <div class="overlay-emoji">🎧</div>
@@ -215,6 +357,5 @@
 
 <div id="yt-player"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 </body>
 </html>

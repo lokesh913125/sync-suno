@@ -171,14 +171,15 @@ export function mutateQueue(code, fn) {
     });
 }
 
-export function makeTrack({ id, title, channel, thumb }, me) {
+export function makeTrack({ id, title, channel, thumb, duration }, me) {
   return {
     key: uid(),
     id,
     title: (title || "YouTube video").slice(0, 200),
     channel: (channel || "").slice(0, 100),
     thumb: thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
-    addedBy: me.name,
+    duration: duration || 0,
+    addedBy: me.name || "",
   };
 }
 

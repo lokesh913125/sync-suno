@@ -1,6 +1,6 @@
 # 🎧 Sync Suno
 
-Apne doston ke saath same YouTube gaana, ek hi second pe suno — chahe wo kitni bhi door ho.
+Free music streaming app — akele suno, playlists banao, aur doston ke saath **ek hi second pe** same gaana suno, chahe wo kitni bhi door ho.
 
 **Made by Lokesh Patel · Lopa Studios**
 
@@ -8,7 +8,20 @@ Apne doston ke saath same YouTube gaana, ek hi second pe suno — chahe wo kitni
 
 ## ✨ Features
 
-### Listening
+### 🎵 Music app (akele suno — room ki zaroorat nahi)
+- 🏠 **Home** — greeting, quick tiles, "Jump back in", **Trending music** chart, Moods & genres
+- 🔍 **Search** — gaane search karo (duration ke saath), ya YouTube link / playlist link paste karo
+- 🎭 **12 Moods & genres** — Bollywood, Punjabi, Lo-fi, Romantic, Party, Old is Gold…
+- ♥ **Liked Songs** — kisi bhi gaane pe ♡ dabao
+- 📃 **Playlists** — banao, rename, delete; har gaane ke ⋯ menu se "Add to playlist"; queue ko playlist me save karo; YouTube playlist import
+- 🕘 **Recently played**
+- ▶️ **Mini-player** (neeche) + full **Now Playing** screen
+- 🌙 **Sleep timer** — 15/30/45/60 min ya "is gaane ke baad"
+- 💾 App band karke kholo — queue aur gaana wahin se (paused) milega
+- 💻 Desktop pe sidebar + neeche player bar
+
+### 👥 Listen Together (rooms)
+- Solo queue ko seedha room me le jao ("Bring my current queue")
 - 🎵 **Short room codes** jaise `SUNO-4821` — bolke bhi bata sakte ho
 - 🔗 **Invite button** — phone pe share sheet khulti hai (WhatsApp etc.), laptop pe link copy hota hai
 - ⏱ **Accurate sync** — Firebase server clock use hota hai, isliye phones ki ghadi alag ho tab bhi gaana same jagah chalta hai
@@ -34,7 +47,7 @@ Apne doston ke saath same YouTube gaana, ek hi second pe suno — chahe wo kitni
 ### App
 - 📱 **Installable (PWA)** — "Add to Home screen" karke app jaisa use karo
 - 🕘 **Recent rooms** — pichhle rooms ek tap me rejoin
-- ⌨️ **Keyboard shortcuts** — `Space` play/pause, `←/→` 10s seek, `N` next, `P` previous, `/` search
+- ⌨️ **Keyboard shortcuts** — `Space` play/pause, `←/→` 10s seek, `N` next, `P` previous, `L` like, `/` search
 - 💻 Desktop pe 2-column layout, mobile pe single column
 - 📶 Offline / reconnecting badge
 
@@ -60,6 +73,10 @@ device A ka event B pe pause karwata → B ka pause event wapas A ko jaata → l
 **database hi single source of truth hai**: button sirf database me likhta hai, player sirf
 database ko follow karta hai. Isliye loop possible hi nahi.
 
+**Solo vs Room — "adapter pattern":** `js/session.js` me do session hain — `soloSession`
+(data phone me) aur `roomSession` (Firebase). Dono ke functions same hain (`setPlayback`,
+`mutateQueue`…), isliye player ka logic sirf ek baar likhna pada aur dono jagah chalta hai.
+
 Kuch aur important ideas:
 
 | Problem | Solution | File |
@@ -75,10 +92,12 @@ Kuch aur important ideas:
 index.html             Page ka structure
 css/style.css          Saari styling
 js/config.js           🔑 Keys aur settings — sirf yahi edit karni hai
-js/app.js              Main controller (UI + sync engine)
+js/app.js              Main controller (router, views, sync engine)
+js/session.js          Solo (local) vs Room (Firebase) — same interface
+js/library.js          Liked songs, playlists, history (localStorage)
 js/room.js             Firebase: rooms, queue, playback, chat, presence
 js/player.js           YouTube IFrame player wrapper
-js/search.js           YouTube search + playlist import
+js/search.js           YouTube search, trending, genres, playlist import (with cache)
 js/utils.js            Chhote helpers
 sw.js                  Service worker (PWA / offline shell)
 manifest.webmanifest   PWA manifest
@@ -105,9 +124,11 @@ Koi build step nahi, koi `npm install` nahi — plain HTML/CSS/JS (ES modules).
 3. Key ko **restrict** karo: *Application restrictions → Websites* → apna Vercel domain daalo (`https://your-app.vercel.app/*`)
 4. `js/config.js` me `YT_API_KEY` me paste karo
 
-**Quota:** roz 10,000 units free; ek search = 100 units → ~100 searches/day.
-Isliye search sirf Enter/🔍 dabane pe hoti hai (har letter pe nahi), results cache hote hain,
-aur **link paste karne pe search quota lagta hi nahi**.
+**Quota:** roz 10,000 units free. Search = 100 units (mehenga), trending/durations/playlist = 1 unit (sasta).
+Quota bachane ke liye:
+- search sirf Enter/🔍 dabane pe hoti hai (har letter pe nahi)
+- search results 6 ghante, genres 24 ghante, trending 3 ghante tak **phone me cache** rehte hain
+- **link paste karne pe search quota lagta hi nahi**
 
 ### 3. Local me chalao
 ```bash
@@ -128,6 +149,7 @@ python3 -m http.server 8000
 - **Firebase Anonymous Auth** — taaki rules me `auth.uid` check ho aur DJ mode server pe enforce ho
 - **Purane rooms ki safai** — Cloud Function jo 7 din purane rooms delete kare
 - **Lyrics panel**, **room themes**, **"vote to skip"**
+- **Login + cloud sync** taaki liked songs/playlists sab devices pe dikhein (abhi sirf is phone me save hote hain)
 
 ## Tech Stack
 Vanilla JS (ES modules) · YouTube IFrame Player API · YouTube Data API v3 · Firebase Realtime Database · Vercel

@@ -1,9 +1,10 @@
 // Service worker — app ko "installable" banata hai aur app-shell cache karta hai.
 // Strategy: network-first (naya code turant mile), offline ho to cache se.
-const CACHE = "syncsuno-v2";
+const CACHE = "syncsuno-v3";
 const SHELL = [
   "/", "/css/style.css",
   "/js/app.js", "/js/config.js", "/js/utils.js", "/js/room.js", "/js/player.js", "/js/search.js",
+  "/js/session.js", "/js/library.js",
   "/manifest.webmanifest", "/icons/icon.svg",
 ];
 
