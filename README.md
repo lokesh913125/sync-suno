@@ -17,6 +17,8 @@ Free music streaming app — akele suno, playlists banao, aur doston ke saath **
 - 🕘 **Recently played**
 - ▶️ **Mini-player** (neeche) + full **Now Playing** screen
 - 🌙 **Sleep timer** — 15/30/45/60 min ya "is gaane ke baad"
+- 📴 **Free music jo screen lock pe bhi bajta hai** — Audius ke gaane (`screen-off ✓` badge), lock-screen controls ke saath
+- ☁️ **Sync across devices** — liked songs, playlists, history phone aur laptop dono pe (bina login, ek "sync code" se)
 - 💾 App band karke kholo — queue aur gaana wahin se (paused) milega
 - 💻 Desktop pe sidebar + neeche player bar
 
@@ -94,7 +96,10 @@ css/style.css          Saari styling
 js/config.js           🔑 Keys aur settings — sirf yahi edit karni hai
 js/app.js              Main controller (router, views, sync engine)
 js/session.js          Solo (local) vs Room (Firebase) — same interface
-js/library.js          Liked songs, playlists, history (localStorage)
+js/engine.js           Gaane ke source ke hisaab se player chunta hai (YouTube / Audio)
+js/audio-player.js     <audio> player — screen-off playback (Audius)
+api/youtube.js         Vercel serverless proxy — key chhupi + shared CDN cache
+js/library.js          Liked songs, playlists, history (localStorage + cloud sync)
 js/room.js             Firebase: rooms, queue, playback, chat, presence
 js/player.js           YouTube IFrame player wrapper
 js/search.js           YouTube search, trending, genres, playlist import (with cache)
@@ -105,6 +110,49 @@ database.rules.json    Firebase security rules
 ```
 
 Koi build step nahi, koi `npm install` nahi — plain HTML/CSS/JS (ES modules).
+
+---
+
+## 📴 Screen lock pe gaana kyun rukta hai (aur hamara solution)
+
+**YouTube** wale gaane screen lock / app background hone pe ruk jaate hain. Ye bug nahi,
+**YouTube ki policy** hai — background play YouTube Premium ka paid feature hai, aur YouTube
+API ki terms kisi bhi app (website ho ya native) ko ise bypass karne se mana karti hain.
+Isliye hum koi "hack" nahi karte.
+
+**Solution:** doosra music source — **[Audius](https://audius.co)**, ek free, open music
+platform (independent artists). Iske gaane asli `<audio>` element se chalte hain, jo:
+- screen band hone pe bhi bajta rehta hai ✅
+- lock screen / notification pe play-pause-next controls deta hai ✅
+- koi API key ya quota nahi maangta ✅
+
+App me ye gaane **`screen-off ✓`** badge se dikhte hain (Home → "Free music", Search → "Free · screen-off ✓" tab).
+Ek hi queue me YouTube aur Audius dono mix ho sakte hain — `js/engine.js` har gaane ke liye sahi player chunta hai.
+
+> Limitation: Audius pe zyada tar independent music hai, mainstream Bollywood nahi milega.
+> Mainstream gaane screen-off chalane ka legal raasta sirf licensed services (Spotify / Apple Music / JioSaavn ke official SDK) hain, jinke liye user ka paid subscription chahiye.
+
+## ☁️ Sync across devices
+
+Library → **Turn on sync** → ek 20-letter **sync code** banta hai (jaise `WG38-LBBC-ESKP-2UTA-RE37`).
+"Share link to my other device" dabao, doosre phone/laptop pe link kholo → dono ki library merge
+ho jaati hai aur aage se **live sync** hoti hai.
+
+- Data Firebase me `libraries/{syncCode}` pe rehta hai
+- Code ~100-bit random hai, aur rules me libraries ki list padhna band hai → andaaze se nahi milega
+- Par jiske paas code/link hai wo library dekh aur badal sakta hai — **ise password jaisa rakho**
+- Aage chal ke Google login (Firebase Auth) lagaya ja sakta hai — tab code ki zaroorat nahi rahegi
+
+## 🔍 Search quota ka solution — Vercel proxy
+
+`api/youtube.js` ek **serverless function** hai jo Vercel pe apne aap deploy hota hai:
+1. Browser `/api/youtube?type=search&q=...` call karta hai (Google ko seedha nahi)
+2. Function server pe chhupi key se YouTube ko call karta hai
+3. Jawab **Vercel CDN pe 24 ghante cache** hota hai — **sab users ke liye shared**
+
+Matlab "kesariya" ko din me 1000 log search karein → quota sirf **1 baar** lagega (pehle har user ka alag lagta tha).
+Proxy set na ho (local dev), to app apne aap purane direct tareeke pe chala jaata hai.
+Aur Audius search ka koi quota hi nahi hai.
 
 ---
 
@@ -120,9 +168,12 @@ Koi build step nahi, koi `npm install` nahi — plain HTML/CSS/JS (ES modules).
 
 ### 2. YouTube Data API key (search ke liye)
 1. [console.cloud.google.com](https://console.cloud.google.com) → project → **YouTube Data API v3** enable
-2. **Credentials → Create API key**
-3. Key ko **restrict** karo: *Application restrictions → Websites* → apna Vercel domain daalo (`https://your-app.vercel.app/*`)
-4. `js/config.js` me `YT_API_KEY` me paste karo
+2. **Credentials → Create API key** — ⚠️ purani key repo me public ho chuki hai, isliye **nayi key banao aur purani delete karo**
+3. Vercel → apna project → **Settings → Environment Variables** → Name: `YT_API_KEY`, Value: nayi key → Save → **Redeploy**
+4. Ab `js/config.js` me `YT_API_KEY` ko `""` (khaali) kar do — key ab sirf server pe hai
+5. Nayi key ko Google Cloud me *API restrictions → YouTube Data API v3* tak limit karo
+
+(Local dev me proxy nahi chalta — wahan search ke liye `config.js` me ek alag, localhost-restricted key rakh sakte ho.)
 
 **Quota:** roz 10,000 units free. Search = 100 units (mehenga), trending/durations/playlist = 1 unit (sasta).
 Quota bachane ke liye:
@@ -149,7 +200,7 @@ python3 -m http.server 8000
 - **Firebase Anonymous Auth** — taaki rules me `auth.uid` check ho aur DJ mode server pe enforce ho
 - **Purane rooms ki safai** — Cloud Function jo 7 din purane rooms delete kare
 - **Lyrics panel**, **room themes**, **"vote to skip"**
-- **Login + cloud sync** taaki liked songs/playlists sab devices pe dikhein (abhi sirf is phone me save hote hain)
+- **Google login** (Firebase Auth) — sync code ki jagah
 
 ## Tech Stack
 Vanilla JS (ES modules) · YouTube IFrame Player API · YouTube Data API v3 · Firebase Realtime Database · Vercel

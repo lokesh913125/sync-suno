@@ -9,7 +9,7 @@
 //  Isliye solo aur room dono me EK hi player logic chalta hai.
 // ─────────────────────────────────────────────────────────────
 import { SYNC } from "./config.js";
-import * as Player from "./player.js";
+import * as Player from "./engine.js";
 import * as Room from "./room.js";
 import * as Search from "./search.js";
 import * as Lib from "./library.js";
@@ -20,6 +20,7 @@ import {
 } from "./utils.js";
 
 const { STATE } = Player;
+const songs = (n) => `${n} song${n === 1 ? "" : "s"}`;
 
 // ── State ─────────────────────────────────────────────────────
 const me = getMe();
@@ -91,9 +92,9 @@ async function applyPlayback(fromTimer = false) {
     return;
   }
   try {
-    await Player.ready();
+    await Player.ready(track.src);
   } catch {
-    toast("YouTube player couldn't load — check your internet");
+    toast("Player couldn't load — check your internet");
     return;
   }
   if (currentTrack() !== track) return; // await ke dauran state badal gayi
@@ -103,7 +104,7 @@ async function applyPlayback(fromTimer = false) {
 
   // 1) Galat gaana loaded hai → sahi wala load karo
   if (Player.videoId() !== track.id) {
-    Player.load(track.id, want, shouldPlay);
+    Player.load(track.id, want, shouldPlay, track.src);
     if (shouldPlay) {
       Lib.addHistory(track);
       watchAutoplay();
@@ -127,7 +128,7 @@ async function applyPlayback(fromTimer = false) {
     if (localHold) return; // room chal raha hai, hum bas ruke hain
     if (Math.abs(Player.time() - pb.position) > SYNC.tolerance) {
       // CUED/ENDED state me seekTo() gaana chala deta hai — isliye re-cue karo
-      if (st === STATE.CUED || st === STATE.UNSTARTED || st === STATE.ENDED) Player.load(track.id, pb.position, false);
+      if (st === STATE.CUED || st === STATE.UNSTARTED || st === STATE.ENDED) Player.load(track.id, pb.position, false, track.src);
       else Player.seek(pb.position);
     }
   }
@@ -305,7 +306,7 @@ async function addTracks(items, mode = "end") {
   } catch {
     return toast("Couldn't add — check your connection");
   }
-  toast(tracks.length > 1 ? `Added ${tracks.length} songs to queue 🎶` : mode === "next" ? "Playing next ⏭" : "Added to queue 🎵");
+  toast(tracks.length > 1 ? `Added ${songs(tracks.length)} to queue 🎶` : mode === "next" ? "Playing next ⏭" : "Added to queue 🎵");
   if (wasIdle) setPlayback({ key: tracks[0].key, position: 0, playing: true });
 }
 
@@ -406,7 +407,9 @@ function openSleepSheet() {
 // ═════════════════════════════════════════════════════════════
 //  TRACK LIST / CARD RENDERING (reusable)
 // ═════════════════════════════════════════════════════════════
-const thumbOf = (t) => t.thumb || `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg`;
+const NO_ART = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#2c2438"/><text x="5" y="6.6" font-size="4" text-anchor="middle">🎵</text></svg>');
+const thumbOf = (t) => (t && t.thumb) || (t && t.src === "audius" ? NO_ART : `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg`);
+const BG_PILL = '<span class="src-pill" title="Keeps playing when the screen is locked">screen-off ✓</span>';
 const PLAY_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 
 function trackRows(listId, items, { numbered = false } = {}) {
@@ -420,7 +423,7 @@ function trackRows(listId, items, { numbered = false } = {}) {
         <img class="tr-art" src="${escapeHtml(thumbOf(t))}" alt="" loading="lazy">
         <div class="tr-info">
           <div class="tr-title">${escapeHtml(t.title || "YouTube video")}</div>
-          <div class="tr-sub">${escapeHtml(t.channel || "")}</div>
+          <div class="tr-sub">${t.src === "audius" ? BG_PILL : ""}${escapeHtml(t.channel || "")}</div>
         </div>
         ${t.duration ? `<span class="tr-dur">${fmtTime(t.duration)}</span>` : ""}
         <button class="tr-like${liked ? " on" : ""}" data-like-id="${escapeHtml(t.id)}" aria-label="Like">${liked ? "♥" : "♡"}</button>
@@ -438,7 +441,7 @@ function trackCards(listId, items) {
         <img class="ct-art" src="${escapeHtml(thumbOf(t))}" alt="" loading="lazy">
         <span class="ct-play">${PLAY_SVG}</span>
         <div class="ct-title">${escapeHtml(t.title)}</div>
-        <div class="ct-sub">${escapeHtml(t.channel || "")}</div>
+        <div class="ct-sub">${t.src === "audius" ? BG_PILL : ""}${escapeHtml(t.channel || "")}</div>
       </button>`
     )
     .join("");
@@ -541,7 +544,7 @@ function openPlaylistPicker(items) {
   const pls = Lib.playlists();
   openSheet({
     title: "Add to playlist",
-    sub: items.length > 1 ? `${items.length} songs` : items[0].title,
+    sub: items.length > 1 ? `${songs(items.length)}` : items[0].title,
     options: [
       { icon: "＋", label: "New playlist", onClick: () => setTimeout(() => newPlaylistSheet(items), 0) },
       ...pls.map((p) => ({
@@ -641,11 +644,23 @@ function renderHome() {
   $("#genreRow").innerHTML = Search.GENRES.map(genreCard).join("");
   $("#shelfPlaylists").classList.toggle("hidden", !pls.length);
   $("#playlistRow").innerHTML = pls
-    .map((p) => `<a class="card-tile" href="#list/pl/${escapeHtml(p.id)}"><div class="ct-art lib-art">${playlistArt(p)}</div><div class="ct-title">${escapeHtml(p.name)}</div><div class="ct-sub">${p.tracks.length} songs</div></a>`)
+    .map((p) => `<a class="card-tile" href="#list/pl/${escapeHtml(p.id)}"><div class="ct-art lib-art">${playlistArt(p)}</div><div class="ct-title">${escapeHtml(p.name)}</div><div class="ct-sub">${songs(p.tracks.length)}</div></a>`)
     .join("");
 
   if (trendingItems) $("#trendingRow").innerHTML = trackCards("trending", trendingItems.slice(0, 15));
   else loadTrending();
+  if (freeItems) $("#freeRow").innerHTML = trackCards("free", freeItems.slice(0, 15));
+  else loadFree();
+}
+
+let freeItems = null;
+async function loadFree() {
+  try {
+    freeItems = await Search.audiusTrending();
+    if (!$("#view-home").classList.contains("hidden")) $("#freeRow").innerHTML = trackCards("free", freeItems.slice(0, 15));
+  } catch (e) {
+    $("#freeRow").innerHTML = `<div class="row-msg">${escapeHtml(e.message)}</div>`;
+  }
 }
 
 async function loadTrending() {
@@ -659,6 +674,15 @@ async function loadTrending() {
 
 // ── Search ──
 let searchToken = 0;
+let searchSrc = store.get("searchSrc", "yt"); // "yt" | "audius"
+
+function setSearchSrc(src) {
+  searchSrc = src;
+  store.set("searchSrc", src);
+  $$("#srcTabs [data-src]").forEach((b) => b.classList.toggle("active", b.dataset.src === src));
+  $("#searchInput").placeholder = src === "audius" ? "Search free music (keeps playing with screen off)" : "Songs, artists, or paste a YouTube link";
+  $("#srcHint").classList.toggle("hidden", src !== "audius");
+}
 
 function renderSearchView() {
   if (!$("#genreGrid").childElementCount) {
@@ -690,16 +714,20 @@ async function handleSearch(query) {
   if (!vid && query.length < 2) return;
   setSearchBusy('<div class="search-msg">Searching…</div>');
   try {
-    const items = vid ? [await Search.videoDetails(vid)] : await Search.searchVideos(query);
+    const useFree = searchSrc === "audius" && !vid;
+    const items = vid ? [await Search.videoDetails(vid)] : useFree ? await Search.audiusSearch(query) : await Search.searchVideos(query);
     if (token !== searchToken) return;
-    if (!items.length) return setSearchBusy('<div class="search-msg">No results — try another search</div>');
+    if (!items.length) return setSearchBusy(`<div class="search-msg">No results — try another search${useFree ? ' or switch to <b>YouTube</b>' : ""}</div>`);
     setSearchBusy(
       (list ? `<div class="import-bar"><span>This song is part of a playlist</span><button class="chip-btn" data-import="${escapeHtml(list)}" data-mode="queue">Add playlist to queue</button></div>` : "") +
-        `<h2 class="section-title">${vid ? "From link" : "Songs"}</h2>` +
+        `<h2 class="section-title">${vid ? "From link" : useFree ? "Free songs · screen-off playback" : "Songs"}</h2>` +
         trackRows("search", items)
     );
   } catch (e) {
-    if (token === searchToken) setSearchBusy(`<div class="search-msg">${escapeHtml(e.message)}</div>`);
+    if (token !== searchToken) return;
+    // YouTube fail (quota/key) → free music ka raasta dikhao
+    const offer = searchSrc === "yt" && !vid ? `<br><button class="chip-btn mt" data-try-free>Search free music instead</button>` : "";
+    setSearchBusy(`<div class="search-msg">${escapeHtml(e.message)}${offer}</div>`);
   }
 }
 
@@ -711,7 +739,7 @@ async function importPlaylist(listId, mode, btn) {
     if (!items.length) throw new Error("Playlist is empty or private");
     if (mode === "save") {
       const p = Lib.createPlaylist(`Imported playlist`, items);
-      toast(`Saved ${items.length} songs ✓`);
+      toast(`Saved ${songs(items.length)} ✓`);
       location.hash = `#list/pl/${p.id}`;
     } else await addTracks(items, "end");
     $("#searchInput").value = "";
@@ -724,15 +752,66 @@ async function importPlaylist(listId, mode, btn) {
 }
 
 // ── Library ──
+function renderSyncCard() {
+  const code = Lib.syncCode();
+  const st = Lib.syncStatus();
+  const box = $("#syncCard");
+  if (!code) {
+    box.innerHTML = `<div class="sync-card">
+      <div class="sync-head"><span class="sync-ico">☁️</span><div><strong>Sync across devices</strong><small>Liked songs &amp; playlists on your phone and laptop — no login needed.</small></div></div>
+      <div class="sync-actions"><button class="chip-btn" data-sync="on">Turn on sync</button><button class="chip-btn ghost" data-sync="enter">I have a code</button></div>
+    </div>`;
+    return;
+  }
+  const label = { synced: "Synced ✓", connecting: "Connecting…", error: "Offline — will sync later", off: "" }[st] || "";
+  box.innerHTML = `<div class="sync-card on">
+    <div class="sync-head"><span class="sync-ico">☁️</span><div><strong>Sync is on</strong><small>${escapeHtml(label)}</small></div></div>
+    <div class="sync-code">${escapeHtml(Lib.formatSyncCode(code))}</div>
+    <small class="muted-sm">Open the link on your other device (or enter this code there). Keep it private — anyone with it can edit your library.</small>
+    <div class="sync-actions"><button class="chip-btn" data-sync="share">Share link to my other device</button><button class="chip-btn ghost" data-sync="off">Turn off</button></div>
+  </div>`;
+}
+
+async function turnOnSync(code, { ask = false } = {}) {
+  if (ask && !confirm("Link this device to that library? Songs on both devices will be merged.")) return;
+  try {
+    const { hadRemote } = await Lib.enableSync(code);
+    toast(hadRemote ? "Linked! Libraries merged ☁️" : "Sync on ☁️ — now open the link on your other device", 3500);
+  } catch (e) {
+    toast(e.message || "Couldn't turn on sync — check your connection");
+  }
+  renderSyncCard();
+}
+
+function syncAction(act) {
+  if (act === "on") return turnOnSync(Lib.newSyncCode());
+  if (act === "enter")
+    return openSheet({
+      title: "Enter sync code",
+      sub: "From your other device: Library → Sync is on",
+      input: { placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX", submit: "Link", onSubmit: (c) => turnOnSync(c) },
+    });
+  if (act === "share") {
+    const url = new URL(location.origin + location.pathname);
+    url.searchParams.set("sync", Lib.syncCode());
+    return shareLink(url.toString(), "My Sync Suno library");
+  }
+  if (act === "off" && confirm("Turn off sync on this device? Your songs stay on this device.")) {
+    Lib.disableSync();
+    renderSyncCard();
+  }
+}
+
 function renderLibrary() {
+  renderSyncCard();
   const pls = Lib.playlists();
   const liked = Lib.liked();
   const hist = Lib.history();
   $("#libraryList").innerHTML =
-    `<a class="lib-item" href="#list/liked"><div class="lib-art liked">♥</div><div><div class="lib-name">Liked Songs</div><div class="lib-sub">Playlist · ${liked.length} songs</div></div></a>` +
-    `<a class="lib-item" href="#list/history"><div class="lib-art history">🕘</div><div><div class="lib-name">Recently played</div><div class="lib-sub">${hist.length} songs</div></div></a>` +
+    `<a class="lib-item" href="#list/liked"><div class="lib-art liked">♥</div><div><div class="lib-name">Liked Songs</div><div class="lib-sub">Playlist · ${songs(liked.length)}</div></div></a>` +
+    `<a class="lib-item" href="#list/history"><div class="lib-art history">🕘</div><div><div class="lib-name">Recently played</div><div class="lib-sub">${songs(hist.length)}</div></div></a>` +
     pls
-      .map((p) => `<a class="lib-item" href="#list/pl/${escapeHtml(p.id)}"><div class="lib-art">${playlistArt(p)}</div><div><div class="lib-name">${escapeHtml(p.name)}</div><div class="lib-sub">Playlist · ${p.tracks.length} songs</div></div></a>`)
+      .map((p) => `<a class="lib-item" href="#list/pl/${escapeHtml(p.id)}"><div class="lib-art">${playlistArt(p)}</div><div><div class="lib-name">${escapeHtml(p.name)}</div><div class="lib-sub">Playlist · ${songs(p.tracks.length)}</div></div></a>`)
       .join("") +
     (pls.length ? "" : `<div class="empty-state">Create a playlist to keep your favourite songs together.<br>Tap <b>⋯</b> on any song → <b>Add to playlist</b>.</div>`);
 }
@@ -792,7 +871,7 @@ async function renderCollection(type, id) {
   }
 
   const total = items.reduce((s, t) => s + (t.duration || 0), 0);
-  sub = `${items.length} songs${total ? ` · ${fmtTime(total)}` : ""}`;
+  sub = `${songs(items.length)}${total ? ` · ${fmtTime(total)}` : ""}`;
   collection = { ...collection, items, name: title };
   $("#listKind").textContent = kind;
   $("#listTitle").textContent = title;
@@ -815,7 +894,7 @@ function openPlaylistMenu() {
   if (!p) return;
   openSheet({
     title: p.name,
-    sub: `${p.tracks.length} songs`,
+    sub: `${songs(p.tracks.length)}`,
     options: [
       {
         icon: "✏️", label: "Rename", onClick: () => setTimeout(() => openSheet({
@@ -861,10 +940,11 @@ function renderNowPlaying() {
   if (t) {
     $("#trackTitle").textContent = t.title;
     $("#trackSub").textContent = [t.channel, inRoom() && t.addedBy && `added by ${t.addedBy}`].filter(Boolean).join(" · ");
-    if (img.dataset.src !== t.thumb) {
-      img.dataset.src = t.thumb;
-      img.src = t.thumb;
-      $("#miniThumb").src = t.thumb;
+    const art = thumbOf(t);
+    if (img.dataset.src !== art) {
+      img.dataset.src = art;
+      img.src = art;
+      $("#miniThumb").src = art;
     }
     img.classList.remove("hidden");
     $("#artPlaceholder").classList.add("hidden");
@@ -873,12 +953,14 @@ function renderNowPlaying() {
     document.title = `${playing ? "▶ " : ""}${t.title} · Sync Suno`;
   } else {
     $("#trackTitle").textContent = queue.length ? "Press play to start" : "Nothing playing";
-    $("#trackSub").textContent = queue.length ? `${queue.length} songs in queue` : "Pick a song from Home or Search";
+    $("#trackSub").textContent = queue.length ? `${songs(queue.length)} in queue` : "Pick a song from Home or Search";
     img.classList.add("hidden");
     img.dataset.src = "";
     $("#artPlaceholder").classList.remove("hidden");
     document.title = "Sync Suno — Music, together";
   }
+  // Imaandaar note: YouTube gaane screen lock pe ruk jaate hain (mobile)
+  $("#bgNote").classList.toggle("hidden", !(t && t.src !== "audius" && matchMedia("(hover: none)").matches));
   $("#nowContext").textContent = inRoom() ? `Listening together · ${code}` : playContext ? `Playing from ${playContext}` : "Now playing";
 
   const locked = !canControl();
@@ -922,7 +1004,7 @@ function renderQueue() {
   $("#clearQueueBtn").classList.toggle("hidden", queue.length < 2 || !canControl());
   $("#saveQueueBtn").classList.toggle("hidden", !queue.length);
   const upcoming = ci >= 0 ? queue.length - ci - 1 : queue.length;
-  $("#queueSummary").textContent = queue.length ? `${queue.length} songs · ${upcoming} up next` : "Empty";
+  $("#queueSummary").textContent = queue.length ? `${songs(queue.length)} · ${upcoming} up next` : "Empty";
 
   const ctl = canControl();
   const playing = isPlaying();
@@ -932,7 +1014,7 @@ function renderQueue() {
       return `
       <div class="q-item${active ? " active" : ""}${ci >= 0 && i < ci ? " played" : ""}" data-key="${escapeHtml(t.key)}">
         <button class="q-main" data-act="play" title="Play">
-          <img class="q-thumb" src="${escapeHtml(t.thumb)}" alt="" loading="lazy">
+          <img class="q-thumb" src="${escapeHtml(thumbOf(t))}" alt="" loading="lazy">
           <div class="q-text">
             <div class="q-title">${active ? `<span class="eq${playing ? "" : " paused"}"><i></i><i></i><i></i></span>` : ""}${escapeHtml(t.title)}</div>
             <div class="q-meta">${escapeHtml(t.channel || "")}${inRoom() && t.addedBy ? ` · by ${escapeHtml(t.addedBy)}` : ""}${t.duration ? ` · ${fmtTime(t.duration)}` : ""}</div>
@@ -1288,7 +1370,7 @@ function updateMediaSession(t, playing) {
         title: t.title,
         artist: t.channel || "Sync Suno",
         album: inRoom() ? `Room ${code}` : playContext || "Sync Suno",
-        artwork: [{ src: t.thumb, sizes: "480x360", type: "image/jpeg" }],
+        artwork: t.thumb ? [{ src: t.thumb, sizes: "480x480" }] : [],
       });
     }
   } catch {}
@@ -1326,7 +1408,7 @@ function wire() {
     if (e.target.closest(".tr-more")) {
       return openTrackSheet(item, { playlistId: isCollection ? collection.playlistId : null, context: isCollection ? collection.name : "" });
     }
-    const ctxName = { collection: collection.name, search: `"${$("#searchInput").value.trim()}"`, trending: "Trending", "history-row": "Recently played", quick: "Recently played" }[holder.dataset.list] || "";
+    const ctxName = { collection: collection.name, search: `"${$("#searchInput").value.trim()}"`, trending: "Trending", free: "Free music", "history-row": "Recently played", quick: "Recently played" }[holder.dataset.list] || "";
     playItems(items, i, ctxName);
   });
 
@@ -1491,6 +1573,10 @@ function wire() {
   $("#searchResults").addEventListener("click", (e) => {
     const imp = e.target.closest("[data-import]");
     if (imp) importPlaylist(imp.dataset.import, imp.dataset.mode, imp);
+    if (e.target.closest("[data-try-free]")) {
+      setSearchSrc("audius");
+      handleSearch($("#searchInput").value);
+    }
   });
 
   // Tabs
@@ -1555,6 +1641,19 @@ function wire() {
 
   Player.onStateChange(onPlayerState);
   Lib.onChange(refreshView);
+  Lib.onSyncStatus(() => currentRoute === "library" && renderSyncCard());
+  $("#syncCard").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sync]");
+    if (b) syncAction(b.dataset.sync);
+  });
+  $("[data-go-free]").addEventListener("click", () => setSearchSrc("audius"));
+  $("#srcTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-src]");
+    if (!b) return;
+    setSearchSrc(b.dataset.src);
+    if ($("#searchInput").value.trim()) handleSearch($("#searchInput").value);
+    else $("#searchInput").focus();
+  });
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -1570,6 +1669,18 @@ function boot() {
   startSolo();
   setInterval(tick, 250);
   setInterval(() => inRoom() && isPlaying() && applyPlayback(true), SYNC.checkInterval);
+
+  setSearchSrc(searchSrc);
+  Lib.resumeSync();
+  // Doosre device se "sync" link aaya?
+  const syncParam = new URLSearchParams(location.search).get("sync");
+  if (syncParam) {
+    const url = new URL(location.href);
+    url.searchParams.delete("sync");
+    url.hash = "#library";
+    history.replaceState({}, "", url);
+    setTimeout(() => turnOnSync(syncParam, { ask: Lib.syncCode() !== Lib.normalizeSyncCode(syncParam) }), 300);
+  }
 
   // Invite link se aaye ho?
   const roomParam = new URLSearchParams(location.search).get("room");

@@ -83,6 +83,12 @@
       </div>
 
       <div class="shelf">
+        <div class="shelf-head"><h2>Free music <span class="src-pill">screen-off ✓</span></h2><a href="#search" data-go-free>More</a></div>
+        <p class="shelf-note">These songs keep playing when your screen is locked.</p>
+        <div class="row-scroll" id="freeRow"><div class="skeleton-row"></div></div>
+      </div>
+
+      <div class="shelf">
         <div class="shelf-head"><h2>Moods &amp; genres</h2><a href="#search">Browse</a></div>
         <div class="row-scroll" id="genreRow"></div>
       </div>
@@ -98,6 +104,11 @@
     <!-- SEARCH -->
     <section class="view hidden" id="view-search">
       <h1 class="view-title">Search</h1>
+      <div class="src-tabs" id="srcTabs">
+        <button data-src="yt" class="active">YouTube</button>
+        <button data-src="audius">Free · screen-off ✓</button>
+      </div>
+      <p class="shelf-note hidden" id="srcHint">Free music from Audius — independent artists, no limits, and it keeps playing when your screen is locked.</p>
       <form class="search-box" id="searchForm" autocomplete="off">
         <span class="search-ico">🔍</span>
         <input type="text" id="searchInput" placeholder="Songs, artists, or paste a YouTube link" enterkeyhint="search">
@@ -116,6 +127,7 @@
         <h1 class="view-title">Your Library</h1>
         <button class="chip-btn" data-new-playlist>＋ New playlist</button>
       </div>
+      <div id="syncCard"></div>
       <div id="libraryList"></div>
     </section>
 
@@ -262,6 +274,7 @@
               <span class="dot-live"></span><span id="syncText">Waiting…</span>
               <button class="link-btn" id="resyncBtn">Resync</button>
             </div>
+            <div class="bg-note hidden" id="bgNote">ℹ️ YouTube songs pause when your screen locks. Songs marked <b>screen-off ✓</b> keep playing.</div>
             <div class="lock-note hidden" id="lockNote">🔒 DJ mode — only the host controls playback</div>
 
             <div class="reactions-bar hidden" id="reactionsBar">

@@ -20,7 +20,18 @@ export const FIREBASE_CONFIG = {
 // YouTube Data API v3 key (search + playlist import ke liye).
 // Google Cloud Console me is key ko "HTTP referrer" se restrict zaroor karo,
 // taaki koi aur tumhari quota use na kar sake.
+//
+// ⭐ BEHTAR TAREEKA: key ko Vercel ke "Environment Variables" me YT_API_KEY naam
+// se daalo. Tab search /api/youtube (server) se hoti hai — key chhupi rehti hai
+// aur results sab users ke liye cache hote hain. Uske baad yahan ki key ko
+// "" (khaali) kar sakte ho. Ye neeche wali key sirf fallback hai.
 export const YT_API_KEY = "AIzaSyBKTJG2Yc8zcYAeAFPMc6BSedefrfLl2ko";
+
+// Vercel serverless proxy ka path (api/youtube.js). "" = proxy band.
+export const YT_PROXY = "/api/youtube";
+
+// Audius (free music, screen-off playback) — apne app ka naam
+export const AUDIUS_APP = "SyncSuno";
 
 export const SYNC = {
   // Kitne seconds ka farak bardasht hai, uske baad auto-correct
