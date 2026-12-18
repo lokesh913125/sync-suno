@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": false,
+      ".write": false,
+      "$code": {
+        ".read": true,
+        ".write": true,
+        "meta": {
+          ".validate": "newData.hasChildren(['createdAt', 'hostId'])",
+          "hostId": { ".validate": "!data.exists() || data.val() === newData.val()" },
+          "locked": { ".validate": "newData.isBoolean()" }
+        },
+        "settings": {
+          "repeat": { ".validate": "newData.val() === 'off' || newData.val() === 'all' || newData.val() === 'one'" },
+          "shuffle": { ".validate": "newData.isBoolean()" }
+        },
+        "playback": {
+          ".validate": "newData.hasChildren(['playing', 'position', 'updatedAt', 'seq'])",
+          "playing": { ".validate": "newData.isBoolean()" },
+          "position": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "seq": { ".validate": "newData.isNumber()" }
+        },
+        "queue": {
+          "$i": {
+            ".validate": "newData.hasChildren(['key', 'id', 'title'])",
+            "id": { ".validate": "newData.isString() && newData.val().length === 11" },
+            "title": { ".validate": "newData.isString() && newData.val().length <= 200" }
+          }
+        },
+        "members": {
+          "$uid": {
+            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 24"
+          }
+        },
+        "chat": {
+          ".indexOn": ["ts"],
+          "$msg": {
+            ".validate": "!data.exists() && newData.hasChildren(['uid', 'name', 'text', 'ts']) && newData.child('text').isString() && newData.child('text').val().length <= 500"
+          }
+        },
+        "reactions": {
+          ".indexOn": ["ts"],
+          "$r": {
+            ".validate": "newData.hasChildren(['emoji', 'ts']) && newData.child('emoji').isString() && newData.child('emoji').val().length <= 8"
+          }
+        }
+      }
+    }
+  }
+}
